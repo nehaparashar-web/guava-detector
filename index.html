@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Guava Classifier</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8/dist/teachablemachine-image.min.js"></script>
+</head>
+<body style="text-align: center; font-family: sans-serif;">
+    <h1>Guava Classifier</h1>
+    <button type="button" onclick="init()" style="padding: 15px; font-size: 18px;">Start Camera</button>
+    <div id="webcam-container"></div>
+    <div id="label-container" style="font-size: 24px; font-weight: bold; margin-top: 20px;"></div>
+
+    <script type="text/javascript">
+        let model, webcam, labelContainer, maxPredictions;
+
+        async function init() {
+            // "model.json" file ka path yahan hai
+            const modelURL = "model.json";
+            const metadataURL = "metadata.json";
+
+            model = await tmImage.load(modelURL, metadataURL);
+            maxPredictions = model.getTotalClasses();
+
+            // Mobile camera setup
+            const flip = true; 
+            webcam = new tmImage.Webcam(300, 300, flip); 
+            await webcam.setup({ facingMode: "environment" }); // "environment" se peeche ka camera khulega
+            await webcam.play();
+            window.requestAnimationFrame(loop);
+
+            document.getElementById("webcam-container").appendChild(webcam.canvas);
+            labelContainer = document.getElementById("label-container");
+        }
+
+        async function loop() {
+            webcam.update();
+            await predict();
+            window.requestAnimationFrame(loop);
+        }
+
+        async function predict() {
+            const prediction = await model.predict(webcam.canvas);
+            // Sabse zyada probability wali class dikhayega
+            let highestProb = 0;
+            let bestMatch = "";
+            for (let i = 0; i < maxPredictions; i++) {
+                if(prediction[i].probability > highestProb) {
+                    highestProb = prediction[i].probability;
+                    bestMatch = prediction[i].className;
+                }
+            }
+            labelContainer.innerHTML = bestMatch + ": " + (highestProb * 100).toFixed(0) + "%";
+        }
+    </script>
+</body>
+</html>
